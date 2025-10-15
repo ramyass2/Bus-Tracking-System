@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+      <title>Bus Tracking</title>
+      <style>
+          .navbar {
+              background-color: #2c3e50;
+              display: flex;
+              list-style-type: none;
+              justify-content: space-between;
+              padding: 15px;
+              margin: 0;
+              color: white;
+              font-size: 16px;
+              font-weight: bold;
+          }
+          .navbar a {
+              color: white;
+              text-decoration: none;
+          }
+          #map {
+              height: 400px;
+              width: 80%;
+              margin: 50px auto;
+          }
+      </style>
+      <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  </head>
+  <body>
+    <ul class="navbar">
+        <li><a href="#">Bus Tracking</a></li>
+        <li><a href="/">Logout</a></li>
+    </ul>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      const channelID = '3016167';
+      const readAPIKey = 'IAW10EOLE91DGZOL';
+
+      let map = L.map('map').setView([0, 0], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 30,
+      }).addTo(map);
+      const busIcon = L.icon({
+          iconUrl: 'https://cdn-icons-png.flaticon.com/128/416/416597.png', // Bus image
+          iconSize: [30, 30]
+      });
+      let marker = L.marker([0, 0], {icon: busIcon}).addTo(map)
+          .openPopup();
+
+      function fetchLocation() {
+        const url = `https://api.thingspeak.com/channels/${channelID}/feeds.json?api_key=${readAPIKey}&results=1`;
+        fetch(url)
+          .then(res => res.json())
+          .then(data => {
+            const feed = data.feeds[0];
+            const lat = parseFloat(feed.field1);
+            const lng = parseFloat(feed.field2);
+            if (!isNaN(lat) && !isNaN(lng)) {
+              marker.setLatLng([lat, lng]);
+              map.setView([lat, lng], 15);
+            }
+          })
+          .catch(err => {
+            console.error('Error fetching data:', err);
+          });
+      }
+
+      fetchLocation();
+      setInterval(fetchLocation, 10000);
+    </script>
+
+  </body>
+</html>
